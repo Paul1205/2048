@@ -32,6 +32,12 @@ npm run build
 
 Writes a production build to `dist/game-2048/browser/`. It is a static site: serve that folder from any web server.
 
+## Deployment
+
+Every push to `main` runs `.github/workflows/deploy-pages.yml`, which tests, builds and publishes the game to GitHub Pages at https://paul1205.github.io/2048/. It can also be run by hand from the Actions tab.
+
+One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
 ## Layout
 
 | Path | Contents |
