@@ -84,7 +84,8 @@
 }
 
 .board {
-  --gap: clamp(8px, 3cqi, 15px);
+  --gap: clamp(8px, 3vw, 15px);
+  --slide-duration: 100ms;
   position: relative;
   container-type: inline-size;
   display: grid;
@@ -104,6 +105,32 @@
   background: rgba(238, 228, 218, 0.35);
 }
 
+.tiles {
+  position: absolute;
+  inset: var(--gap);
+}
+
+/*
+ * Each tile is one cell in size and is moved into place with a transform, so a change of
+ * row or column slides it. Percentages in translate() are of the tile's own size.
+ */
+.tile-position {
+  position: absolute;
+  z-index: 1;
+  width: calc((100% - 3 * var(--gap)) / 4);
+  height: calc((100% - 3 * var(--gap)) / 4);
+  transform: translate(
+    calc(var(--col) * (100% + var(--gap))),
+    calc(var(--row) * (100% + var(--gap)))
+  );
+  transition: transform var(--slide-duration) ease-in-out;
+}
+
+/* Tiles merged away slide underneath the tile they merge into. */
+.tile-consumed {
+  z-index: 0;
+}
+
 .tile {
   display: grid;
   place-items: center;
@@ -120,11 +147,12 @@
 }
 
 .tile-new {
-  animation: appear 200ms ease 100ms backwards;
+  animation: appear 200ms ease var(--slide-duration) backwards;
 }
 
+/* Waits for the slide to finish, so the merged tile pops in where its two halves meet. */
 .tile-merged {
-  animation: pop 200ms ease;
+  animation: pop 200ms ease var(--slide-duration) backwards;
 }
 
 @keyframes appear {
@@ -135,12 +163,19 @@
 }
 
 @keyframes pop {
+  0% {
+    transform: scale(0);
+  }
   50% {
     transform: scale(1.15);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tile-position {
+    transition: none;
+  }
+
   .tile-new,
   .tile-merged {
     animation: none;
@@ -162,6 +197,7 @@
 
 .overlay {
   position: absolute;
+  z-index: 2;
   inset: 0;
   display: flex;
   flex-direction: column;

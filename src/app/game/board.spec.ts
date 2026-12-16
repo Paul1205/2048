@@ -23,6 +23,12 @@ describe('slideLine', () => {
     expect(result.gained).toBe(gained);
   });
 
+  it('reports where each tile ends up', () => {
+    expect(slideLine([0, 2, 0, 2]).targets).toEqual([-1, 0, -1, 0]);
+    expect(slideLine([2, 2, 2, 2]).targets).toEqual([0, 0, 1, 1]);
+    expect(slideLine([2, 4, 0, 8]).targets).toEqual([0, 1, -1, 2]);
+  });
+
   it('reports where merges landed', () => {
     expect(slideLine([2, 2, 4, 4]).mergedAt).toEqual([0, 1]);
     expect(slideLine([2, 4, 4, 0]).mergedAt).toEqual([1]);
@@ -49,6 +55,24 @@ describe('move', () => {
     expect(r.moved).toBe(true);
     expect(r.merged).toContainEqual({ row: 0, col: 3 });
     expect(r.merged).toContainEqual({ row: 3, col: 2 });
+  });
+
+  it('reports every tile movement in grid coordinates', () => {
+    const r = move(
+      [
+        [2, 0, 2, 4],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 8],
+      ],
+      'right',
+    );
+    expect(r.moves).toEqual([
+      { from: { row: 0, col: 3 }, to: { row: 0, col: 3 }, merged: false },
+      { from: { row: 0, col: 2 }, to: { row: 0, col: 2 }, merged: true },
+      { from: { row: 0, col: 0 }, to: { row: 0, col: 2 }, merged: true },
+      { from: { row: 3, col: 3 }, to: { row: 3, col: 3 }, merged: false },
+    ]);
   });
 
   it('moves left', () => {

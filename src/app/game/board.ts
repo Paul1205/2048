@@ -14,8 +14,17 @@ export interface Cell {
   col: number;
 }
 
+/** Where one tile went in a move. `merged` tiles are consumed into a new tile at `to`. */
+export interface TileMove {
+  from: Cell;
+  to: Cell;
+  merged: boolean;
+}
+
 export interface MoveResult {
   grid: Grid;
+  /** One entry per tile that was on the board before the move, including tiles that stayed put. */
+  moves: TileMove[];
   moved: boolean;
   /** Sum of the tiles created by merges in this move. */
   gained: number;
@@ -35,26 +44,36 @@ export function cloneGrid(grid: Grid): Grid {
  * Slides one line towards index 0 and merges equal neighbours.
  * Each tile merges at most once per move: [2, 2, 2, 2] -> [4, 4, 0, 0], [4, 4, 8, 0] -> [8, 8, 0, 0].
  */
-export function slideLine(line: readonly number[]): { line: number[]; gained: number; mergedAt: number[] } {
-  const tiles = line.filter((v) => v !== 0);
+export function slideLine(line: readonly number[]): {
+  line: number[];
+  gained: number;
+  mergedAt: number[];
+  /** For each input index: the index its tile ends up at, or -1 if the input cell was empty. */
+  targets: number[];
+} {
+  const tiles = line.flatMap((value, index) => (value !== 0 ? [{ value, index }] : []));
   const out: number[] = [];
   const mergedAt: number[] = [];
+  const targets = line.map(() => -1);
   let gained = 0;
 
   for (let i = 0; i < tiles.length; i++) {
-    if (i + 1 < tiles.length && tiles[i] === tiles[i + 1]) {
-      const value = tiles[i] * 2;
-      mergedAt.push(out.length);
+    const to = out.length;
+    targets[tiles[i].index] = to;
+    if (i + 1 < tiles.length && tiles[i].value === tiles[i + 1].value) {
+      const value = tiles[i].value * 2;
+      targets[tiles[i + 1].index] = to;
+      mergedAt.push(to);
       out.push(value);
       gained += value;
       i++; // the partner tile is consumed
     } else {
-      out.push(tiles[i]);
+      out.push(tiles[i].value);
     }
   }
 
   while (out.length < line.length) out.push(0);
-  return { line: out, gained, mergedAt };
+  return { line: out, gained, mergedAt, targets };
 }
 
 /** Maps position k along the movement line (k = 0 is the edge tiles move towards) to grid coordinates. */
@@ -75,6 +94,7 @@ export function move(grid: Grid, direction: Direction): MoveResult {
   const size = grid.length;
   const next = emptyGrid(size);
   const merged: Cell[] = [];
+  const moves: TileMove[] = [];
   let gained = 0;
   let moved = false;
 
@@ -85,13 +105,16 @@ export function move(grid: Grid, direction: Direction): MoveResult {
 
     gained += result.gained;
     result.mergedAt.forEach((k) => merged.push(cells[k]));
+    result.targets.forEach((to, k) => {
+      if (to !== -1) moves.push({ from: cells[k], to: cells[to], merged: result.mergedAt.includes(to) });
+    });
     cells.forEach(({ row, col }, k) => {
       next[row][col] = result.line[k];
       if (result.line[k] !== before[k]) moved = true;
     });
   }
 
-  return { grid: next, moved, gained, merged };
+  return { grid: next, moves, moved, gained, merged };
 }
 
 export function emptyCells(grid: Grid): Cell[] {
