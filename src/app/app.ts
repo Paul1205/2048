@@ -123,6 +123,11 @@ export class App {
     this.swipeStart = null;
   }
 
+  /** Number of digits in a tile's value; the stylesheet shrinks the text for longer numbers. */
+  protected digits(value: number): number {
+    return String(value).length;
+  }
+
   /** Tiles above 2048 share one "super" colour. */
   protected tileClass(value: number): string {
     return value > 2048 ? 'tile-super' : `tile-${value}`;

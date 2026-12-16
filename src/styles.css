@@ -1,8 +1,44 @@
+/*
+ * Page colours, switched by the system light/dark setting. Tile colours stay the same in both
+ * themes (see app.css); only the board, text and controls around them change.
+ */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
-  background: #faf8ef;
-  color: #776e65;
+
+  --page-bg: #faf8ef;
+  --text: #776e65;
+  --muted-text: #776e65;
+  --board-bg: #bbada0;
+  --cell-bg: rgba(238, 228, 218, 0.35);
+  --panel-bg: #776e65;
+  --panel-hover-bg: #5f574f;
+  --overlay-bg: rgba(238, 228, 218, 0.73);
+  --overlay-text: #4a4139;
+  --overlay-won-bg: rgba(237, 194, 46, 0.5);
+  --super-tile-bg: #3c3a32;
+  --super-tile-text: #f9f6f2;
+
+  background: var(--page-bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page-bg: #1f1c19;
+    --text: #e8e0d6;
+    --muted-text: #cbbfb2;
+    --board-bg: #3a332d;
+    --cell-bg: rgba(255, 255, 255, 0.06);
+    --panel-bg: #5c534a;
+    --panel-hover-bg: #6e645a;
+    --overlay-bg: rgba(31, 28, 25, 0.8);
+    --overlay-text: #e8e0d6;
+    --overlay-won-bg: rgba(120, 95, 20, 0.75);
+    /* the light theme's dark "super" tile would vanish on a dark board */
+    --super-tile-bg: #efe6da;
+    --super-tile-text: #3c3a32;
+  }
 }
 
 html,

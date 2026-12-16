@@ -67,7 +67,7 @@
             [class]="tileClass(tile.value)"
             [class.tile-new]="tile.isNew"
             [class.tile-merged]="tile.isMerged"
-            [class.tile-small-text]="tile.value >= 1024"
+            [attr.data-digits]="digits(tile.value)"
           >
             {{ tile.value }}
           </div>

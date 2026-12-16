@@ -34,7 +34,7 @@
   min-width: 64px;
   padding: 6px 14px;
   border-radius: 6px;
-  background: #776e65;
+  background: var(--panel-bg);
   color: #fff;
 }
 
@@ -58,6 +58,7 @@
 
 .hint {
   margin: 0;
+  color: var(--muted-text);
   font-size: 15px;
 }
 
@@ -66,7 +67,7 @@
   padding: 10px 18px;
   border: 0;
   border-radius: 6px;
-  background: #776e65;
+  background: var(--panel-bg);
   color: #fff;
   font: inherit;
   font-weight: bold;
@@ -74,7 +75,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: #5f574f;
+  background: var(--panel-hover-bg);
 }
 
 .button:disabled {
@@ -115,7 +116,7 @@
   aspect-ratio: 1;
   padding: var(--gap);
   border-radius: 8px;
-  background: #bbada0;
+  background: var(--board-bg);
   touch-action: none; /* swipes move tiles instead of scrolling */
   user-select: none;
 }
@@ -131,7 +132,7 @@
 
 .cell {
   border-radius: 6px;
-  background: rgba(238, 228, 218, 0.35);
+  background: var(--cell-bg);
 }
 
 .tiles {
@@ -171,8 +172,18 @@
   color: #776e65;
 }
 
-.tile-small-text {
-  font-size: 8cqi;
+/* Sizes are fractions of the board width (cqi), so text scales with the board. */
+.tile[data-digits='3'] {
+  font-size: 9.5cqi;
+}
+
+.tile[data-digits='4'] {
+  font-size: 7.5cqi;
+}
+
+.tile[data-digits='5'],
+.tile[data-digits='6'] {
+  font-size: 5.5cqi;
 }
 
 .tile-new {
@@ -222,7 +233,7 @@
 .tile-512 { background: #edc850; color: #4a4139; }
 .tile-1024 { background: #edc53f; color: #4a4139; }
 .tile-2048 { background: #edc22e; color: #4a4139; }
-.tile-super { background: #3c3a32; color: #f9f6f2; }
+.tile-super { background: var(--super-tile-bg); color: var(--super-tile-text); }
 
 .overlay {
   position: absolute;
@@ -234,13 +245,13 @@
   justify-content: center;
   gap: 20px;
   border-radius: 8px;
-  background: rgba(238, 228, 218, 0.73);
-  color: #4a4139;
+  background: var(--overlay-bg);
+  color: var(--overlay-text);
   animation: fade-in 400ms ease;
 }
 
 .overlay-won {
-  background: rgba(237, 194, 46, 0.5);
+  background: var(--overlay-won-bg);
 }
 
 .overlay-text {
