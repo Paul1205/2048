@@ -1,5 +1,14 @@
 <main class="game">
-  <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="announcer">{{ announcement() }}</p>
+  <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="announcer">
+    {{ announcement() }}
+  </p>
+
+  @if (updateReady()) {
+    <div class="update-banner" role="status">
+      <span>A new version of 2048 is available.</span>
+      <button type="button" class="button" (click)="reloadForUpdate()">Reload</button>
+    </div>
+  }
 
   <header class="header">
     <h1 class="title">2048</h1>
@@ -17,7 +26,8 @@
 
   <div class="toolbar">
     <p class="hint" id="board-help">
-      Join the tiles to reach <strong>2048</strong>. Use the arrow keys, WASD, or swipe. Undo with U.
+      Join the tiles to reach <strong>2048</strong>. Use the arrow keys, WASD, or swipe. Undo with
+      U.
     </p>
     <div class="toolbar-actions">
       <button
@@ -31,48 +41,52 @@
       >
         Undo
       </button>
-      <button type="button" class="button" data-testid="new-game" (click)="newGame()">New game</button>
+      <button type="button" class="button" data-testid="new-game" (click)="newGame()">
+        New game
+      </button>
     </div>
   </div>
 
-  <div
-    class="board"
-    role="grid"
-    aria-label="2048 board"
-    aria-describedby="board-help"
-    aria-readonly="true"
-    tabindex="0"
-    (pointerdown)="onPointerDown($event)"
-    (pointerup)="onPointerUp($event)"
-    (pointercancel)="onPointerCancel()"
-  >
-    @for (row of rows(); track $index) {
-      <div class="row" role="row">
-        @for (label of row; track $index) {
-          <div class="cell" role="gridcell" [attr.aria-label]="label"></div>
-        }
-      </div>
-    }
-
-    <div class="tiles" aria-hidden="true">
-      @for (tile of game.tiles(); track tile.id) {
-        <div
-          class="tile-position"
-          [class.tile-consumed]="tile.isConsumed"
-          [style.--row]="tile.row"
-          [style.--col]="tile.col"
-        >
-          <div
-            class="tile"
-            [class]="tileClass(tile.value)"
-            [class.tile-new]="tile.isNew"
-            [class.tile-merged]="tile.isMerged"
-            [attr.data-digits]="digits(tile.value)"
-          >
-            {{ tile.value }}
-          </div>
+  <div class="board-area">
+    <div
+      class="board"
+      role="grid"
+      aria-label="2048 board"
+      aria-describedby="board-help"
+      aria-readonly="true"
+      tabindex="0"
+      (pointerdown)="onPointerDown($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerCancel()"
+    >
+      @for (row of rows(); track $index) {
+        <div class="row" role="row">
+          @for (label of row; track $index) {
+            <div class="cell" role="gridcell" [attr.aria-label]="label"></div>
+          }
         </div>
       }
+
+      <div class="tiles" aria-hidden="true">
+        @for (tile of game.tiles(); track tile.id) {
+          <div
+            class="tile-position"
+            [class.tile-consumed]="tile.isConsumed"
+            [style.--row]="tile.row"
+            [style.--col]="tile.col"
+          >
+            <div
+              class="tile"
+              [class]="tileClass(tile.value)"
+              [class.tile-new]="tile.isNew"
+              [class.tile-merged]="tile.isMerged"
+              [attr.data-digits]="digits(tile.value)"
+            >
+              {{ tile.value }}
+            </div>
+          </div>
+        }
+      </div>
     </div>
 
     @switch (game.status()) {

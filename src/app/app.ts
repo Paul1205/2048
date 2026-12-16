@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { SwUpdate } from '@angular/service-worker';
 import { Direction, SIZE } from './game/board';
 import { GameStore } from './game/game-store';
 
@@ -50,6 +51,23 @@ export class App {
       row.map((value, c) => `Row ${r + 1}, column ${c + 1}: ${value ? value : 'empty'}`),
     ),
   );
+
+  private readonly swUpdate = inject(SwUpdate, { optional: true });
+  /** Set when the service worker has downloaded a newer version of the app. */
+  protected readonly updateReady = signal(false);
+
+  constructor() {
+    // Installed copies keep running the cached version; offer the newer one once it has downloaded.
+    if (this.swUpdate?.isEnabled) {
+      this.swUpdate.versionUpdates.subscribe((event) => {
+        if (event.type === 'VERSION_READY') this.updateReady.set(true);
+      });
+    }
+  }
+
+  protected reloadForUpdate(): void {
+    document.location.reload();
+  }
 
   /** Text for the polite live region, read out after each action. */
   protected readonly announcement = signal('');

@@ -8,6 +8,19 @@
   margin: 0 auto;
 }
 
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 6px;
+  background: #edc22e;
+  color: #4a4139;
+  font-weight: bold;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -104,11 +117,15 @@
   outline-offset: 2px;
 }
 
+.board-area {
+  position: relative;
+  container-type: inline-size; /* cqi units in tiles and overlays are fractions of the board width */
+}
+
 .board {
   --gap: clamp(8px, 3vw, 15px);
   --slide-duration: 100ms;
   position: relative;
-  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(4, 1fr);
