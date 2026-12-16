@@ -58,11 +58,38 @@ describe('App', () => {
     expect(el.querySelector('[data-testid="score"]')!.textContent).toBe('4');
   });
 
+  it('undoes the last move from the button and from Ctrl+Z / U', async () => {
+    const { fixture, el } = await render();
+    const undo = el.querySelector<HTMLButtonElement>('[data-testid="undo"]')!;
+    const score = () => el.querySelector('[data-testid="score"]')!.textContent;
+    expect(undo.disabled).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    await fixture.whenStable();
+    expect(score()).toBe('4');
+    expect(undo.disabled).toBe(false);
+
+    undo.click();
+    await fixture.whenStable();
+    expect(score()).toBe('0');
+    expect(tileValues(el)).toEqual([2, 2]);
+    expect(undo.disabled).toBe(true);
+
+    for (const init of [{ key: 'z', ctrlKey: true }, { key: 'z', metaKey: true }, { key: 'u' }]) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      await fixture.whenStable();
+      expect(score()).toBe('4');
+      document.dispatchEvent(new KeyboardEvent('keydown', init));
+      await fixture.whenStable();
+      expect(score()).toBe('0');
+    }
+  });
+
   it('restarts on "New game"', async () => {
     const { fixture, el } = await render();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     await fixture.whenStable();
-    el.querySelector<HTMLButtonElement>('.toolbar .button')!.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="new-game"]')!.click();
     await fixture.whenStable();
     expect(tileValues(el)).toEqual([2, 2]);
     expect(el.querySelector('[data-testid="score"]')!.textContent).toBe('0');

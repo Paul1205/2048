@@ -158,6 +158,81 @@ describe('GameStore', () => {
     }
   });
 
+  describe('undo', () => {
+    it('has nothing to undo at the start of a game', () => {
+      const store = setup();
+      expect(store.canUndo()).toBe(false);
+      expect(store.undo()).toBe(false);
+    });
+
+    it('takes back the last move, its score and the tile it spawned', () => {
+      const store = setup();
+      const start: Grid = [
+        [4, 4, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ];
+      load(store, start);
+      store.move('right');
+      expect(store.score()).toBe(8);
+
+      expect(store.undo()).toBe(true);
+      expect(store.grid()).toEqual(start);
+      expect(store.score()).toBe(0);
+      expect(store.tiles().map((t) => [t.row, t.col, t.value])).toEqual([
+        [0, 0, 4],
+        [0, 1, 4],
+      ]);
+    });
+
+    it('undoes only one move', () => {
+      const store = setup();
+      store.move('down');
+      store.move('right');
+      expect(store.undo()).toBe(true);
+      expect(store.canUndo()).toBe(false);
+      expect(store.undo()).toBe(false);
+    });
+
+    it('keeps the best score', () => {
+      const store = setup();
+      load(store, [
+        [4, 4, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ]);
+      store.move('left');
+      store.undo();
+      expect(store.best()).toBe(8);
+    });
+
+    it('can take back the move that ended the game', () => {
+      const store = setup();
+      const before: Grid = [
+        [4, 8, 16, 0],
+        [4, 2, 4, 2],
+        [2, 4, 2, 4],
+        [4, 2, 4, 2],
+      ];
+      load(store, before);
+      // moving right leaves (0,0) as the only empty cell; the spawned 2 there leaves no move
+      store.move('right');
+      expect(store.status()).toBe('over');
+      store.undo();
+      expect(store.grid()).toEqual(before);
+      expect(store.status()).toBe('playing');
+    });
+
+    it('is cleared by a new game', () => {
+      const store = setup();
+      store.move('down');
+      store.newGame();
+      expect(store.canUndo()).toBe(false);
+    });
+  });
+
   describe('saving the game between visits', () => {
     const saved = (overrides: object = {}) =>
       JSON.stringify({
@@ -194,6 +269,16 @@ describe('GameStore', () => {
         grid: store.grid(),
         score: 4,
         keepPlaying: false,
+        previous: {
+          grid: [
+            [2, 2, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+          ],
+          score: 0,
+          keepPlaying: false,
+        },
       });
     });
 
@@ -260,7 +345,24 @@ describe('GameStore', () => {
       expect(store.best()).toBe(120);
     });
 
+    it('restores the undo step', () => {
+      const previous = { grid: JSON.parse(saved()).grid, score: 100, keepPlaying: false };
+      previous.grid[1][0] = 4;
+      const store = restoreFrom(saved({ previous }));
+      expect(store.canUndo()).toBe(true);
+      store.undo();
+      expect(store.score()).toBe(100);
+      expect(store.grid()[1][0]).toBe(4);
+    });
+
+    it('loads saves made before undo existed', () => {
+      const store = restoreFrom(saved({ previous: undefined }));
+      expect(store.score()).toBe(120);
+      expect(store.canUndo()).toBe(false);
+    });
+
     it.each([
+      ['an invalid undo step', saved({ previous: { grid: [[2]], score: 0, keepPlaying: false } })],
       ['corrupt JSON', '{not json'],
       ['a different version', saved({ version: 2 })],
       ['a wrong-sized board', saved({ grid: [[2, 0], [0, 0]] })],

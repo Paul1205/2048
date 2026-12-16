@@ -15,7 +15,20 @@
 
   <div class="toolbar">
     <p class="hint">Join the tiles to reach <strong>2048</strong>. Use the arrow keys, WASD, or swipe.</p>
-    <button type="button" class="button" (click)="game.newGame()">New game</button>
+    <div class="toolbar-actions">
+      <button
+        type="button"
+        class="button"
+        data-testid="undo"
+        [disabled]="!game.canUndo()"
+        (click)="game.undo()"
+        aria-keyshortcuts="Control+Z Meta+Z U"
+        title="Undo the last move (Ctrl+Z or U)"
+      >
+        Undo
+      </button>
+      <button type="button" class="button" data-testid="new-game" (click)="game.newGame()">New game</button>
+    </div>
   </div>
 
   <div
@@ -64,7 +77,12 @@
       @case ('over') {
         <div class="overlay" role="alert">
           <p class="overlay-text">Game over</p>
-          <button type="button" class="button" (click)="game.newGame()">Try again</button>
+          <div class="overlay-actions">
+            @if (game.canUndo()) {
+              <button type="button" class="button" (click)="game.undo()">Undo</button>
+            }
+            <button type="button" class="button" (click)="game.newGame()">Try again</button>
+          </div>
         </div>
       }
     }

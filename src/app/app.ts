@@ -16,6 +16,14 @@ const KEY_DIRECTIONS: Record<string, Direction> = {
 /** Minimum swipe distance in CSS pixels. */
 const SWIPE_THRESHOLD = 24;
 
+/** Ctrl+Z / Cmd+Z, or U on its own. */
+function isUndoKey(event: KeyboardEvent): boolean {
+  const key = event.key.toLowerCase();
+  if (event.altKey || event.shiftKey) return false;
+  if (key === 'z') return event.ctrlKey || event.metaKey;
+  return key === 'u' && !event.ctrlKey && !event.metaKey;
+}
+
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
@@ -34,6 +42,11 @@ export class App {
   private swipeStart: { x: number; y: number } | null = null;
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (isUndoKey(event)) {
+      event.preventDefault();
+      this.game.undo();
+      return;
+    }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const direction = KEY_DIRECTIONS[event.key] ?? KEY_DIRECTIONS[event.key.toLowerCase()];
     if (!direction) return;

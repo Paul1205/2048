@@ -74,8 +74,19 @@
   cursor: pointer;
 }
 
-.button:hover {
+.button:hover:not(:disabled) {
   background: #9f8b77;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
 }
 
 .button:focus-visible {
@@ -235,5 +246,9 @@
   .toolbar {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .toolbar-actions .button {
+    flex: 1;
   }
 }

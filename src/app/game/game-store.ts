@@ -7,12 +7,21 @@ export const RANDOM = new InjectionToken<Random>('RANDOM', { factory: () => Math
 const BEST_KEY = 'ng2048.best';
 const GAME_KEY = 'ng2048.game';
 
-/** What is stored between visits. Bump `version` if the shape changes; older saves are then ignored. */
-interface SavedGame {
-  version: 1;
+/** A point in the game that can be returned to. */
+interface Snapshot {
   grid: Grid;
   score: number;
   keepPlaying: boolean;
+}
+
+/**
+ * What is stored between visits. Bump `version` if the shape changes; older saves are then ignored.
+ * `previous` is the position before the last move, for undo; it is optional so saves made before
+ * undo existed still load.
+ */
+interface SavedGame extends Snapshot {
+  version: 1;
+  previous?: Snapshot | null;
 }
 
 export type Status = 'playing' | 'won' | 'over';
@@ -46,12 +55,15 @@ export class GameStore {
   private readonly _score = signal(0);
   private readonly _best = signal(readBest());
   private readonly _keepPlaying = signal(false);
+  /** The position before the last move; null when there is nothing to undo. */
+  private readonly _previous = signal<Snapshot | null>(null);
   private nextId = 1;
 
   readonly grid = this._grid.asReadonly();
   readonly tiles = this._tiles.asReadonly();
   readonly score = this._score.asReadonly();
   readonly best = this._best.asReadonly();
+  readonly canUndo = computed(() => this._previous() !== null);
 
   readonly status = computed<Status>(() => {
     const grid = this._grid();
@@ -81,7 +93,21 @@ export class GameStore {
     this._tiles.set(tiles);
     this._score.set(0);
     this._keepPlaying.set(false);
+    this._previous.set(null);
     this.save();
+  }
+
+  /**
+   * Takes back the last move, including the tile it spawned. Only one move can be undone:
+   * afterwards there is nothing more to undo until the next move. The best score is kept.
+   */
+  undo(): boolean {
+    const previous = this._previous();
+    if (!previous) return false;
+    this.load(previous);
+    this._previous.set(null);
+    this.save();
+    return true;
   }
 
   /** Continue after reaching 2048. */
@@ -96,6 +122,8 @@ export class GameStore {
 
     const result = move(this._grid(), direction);
     if (!result.moved) return false;
+
+    this._previous.set({ grid: this._grid(), score: this._score(), keepPlaying: this._keepPlaying() });
 
     // Tiles consumed last turn have finished their slide; drop them.
     const byCell = new Map(
@@ -130,15 +158,21 @@ export class GameStore {
     return true;
   }
 
-  private restore(saved: SavedGame): void {
+  /** Puts the board in the given position, with tiles in place and no animation. */
+  private load(snapshot: Snapshot): void {
     const tiles: Tile[] = [];
-    saved.grid.forEach((row, r) =>
-      row.forEach((value, c) => value && tiles.push(this.createTile(saved.grid, { row: r, col: c }))),
+    snapshot.grid.forEach((row, r) =>
+      row.forEach((value, c) => value && tiles.push(this.createTile(snapshot.grid, { row: r, col: c }))),
     );
-    this._grid.set(saved.grid);
+    this._grid.set(snapshot.grid);
     this._tiles.set(tiles);
-    this._score.set(saved.score);
-    this._keepPlaying.set(saved.keepPlaying);
+    this._score.set(snapshot.score);
+    this._keepPlaying.set(snapshot.keepPlaying);
+  }
+
+  private restore(saved: SavedGame): void {
+    this.load(saved);
+    this._previous.set(saved.previous ?? null);
     // A best score cleared from storage should not be lower than a game still in progress.
     if (saved.score > this._best()) {
       this._best.set(saved.score);
@@ -152,6 +186,7 @@ export class GameStore {
       grid: this._grid(),
       score: this._score(),
       keepPlaying: this._keepPlaying(),
+      previous: this._previous(),
     };
     try {
       globalThis.localStorage?.setItem(GAME_KEY, JSON.stringify(game));
@@ -192,9 +227,16 @@ function readGame(): SavedGame | null {
 
 function isSavedGame(data: unknown): data is SavedGame {
   if (typeof data !== 'object' || data === null) return false;
-  const game = data as Partial<SavedGame>;
+  const { version, previous } = data as Partial<SavedGame>;
   return (
-    game.version === 1 &&
+    version === 1 && isSnapshot(data) && (previous === undefined || previous === null || isSnapshot(previous))
+  );
+}
+
+function isSnapshot(data: unknown): data is Snapshot {
+  if (typeof data !== 'object' || data === null) return false;
+  const game = data as Partial<Snapshot>;
+  return (
     typeof game.keepPlaying === 'boolean' &&
     Number.isSafeInteger(game.score) &&
     game.score! >= 0 &&
