@@ -17,14 +17,36 @@ describe('App', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
+  /** Values of the tiles on the board, excluding halves of a merge that are still sliding. */
   const tileValues = (el: HTMLElement) =>
-    [...el.querySelectorAll('.tile')].map((t) => Number(t.textContent!.trim()));
+    [...el.querySelectorAll('.tile-position:not(.tile-consumed) .tile')].map((t) => Number(t.textContent!.trim()));
 
   it('renders a 4x4 board with two starting tiles', async () => {
     const { el } = await render();
     expect(el.querySelectorAll('.cell')).toHaveLength(16);
     expect(tileValues(el)).toEqual([2, 2]);
     expect(el.querySelector('[data-testid="score"]')!.textContent).toBe('0');
+  });
+
+  it('positions each tile by row and column', async () => {
+    const { el } = await render();
+    const positions = [...el.querySelectorAll<HTMLElement>('.tile-position')].map((t) => [
+      t.style.getPropertyValue('--row'),
+      t.style.getPropertyValue('--col'),
+    ]);
+    expect(positions).toEqual([
+      ['0', '0'],
+      ['0', '1'],
+    ]);
+  });
+
+  it('keeps the same element for a sliding tile', async () => {
+    const { fixture, el } = await render();
+    const before = el.querySelectorAll('.tile-position')[1];
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.tile-position')[1]).toBe(before);
+    expect((before as HTMLElement).style.getPropertyValue('--row')).toBe('3');
   });
 
   it('moves on arrow keys and updates the score', async () => {

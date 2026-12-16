@@ -20,15 +20,24 @@
 
   <div
     class="board"
-    role="grid"
     aria-label="2048 board"
     (pointerdown)="onPointerDown($event)"
     (pointerup)="onPointerUp($event)"
     (pointercancel)="onPointerCancel()"
   >
-    @for (tile of tiles(); track tile.key) {
-      <div class="cell" role="gridcell">
-        @if (tile.value) {
+    @for (cell of cells; track cell) {
+      <div class="cell"></div>
+    }
+
+    <div class="tiles">
+      @for (tile of game.tiles(); track tile.id) {
+        <div
+          class="tile-position"
+          [class.tile-consumed]="tile.isConsumed"
+          [style.--row]="tile.row"
+          [style.--col]="tile.col"
+          [attr.aria-hidden]="tile.isConsumed || null"
+        >
           <div
             class="tile"
             [class]="tileClass(tile.value)"
@@ -38,9 +47,9 @@
           >
             {{ tile.value }}
           </div>
-        }
-      </div>
-    }
+        </div>
+      }
+    </div>
 
     @switch (game.status()) {
       @case ('won') {

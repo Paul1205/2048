@@ -109,6 +109,55 @@ describe('GameStore', () => {
     expect(store.best()).toBe(4);
   });
 
+  it('keeps tile identity across a slide so the view can animate it', () => {
+    const store = setup();
+    // start: 2s at (0,0) and (0,1)
+    const [a, b] = store.tiles();
+    expect(store.tiles().every((t) => t.isNew)).toBe(true);
+
+    store.move('down');
+    const tiles = store.tiles();
+    expect(tiles.find((t) => t.id === a.id)).toMatchObject({ row: 3, col: 0, isNew: false, isConsumed: false });
+    expect(tiles.find((t) => t.id === b.id)).toMatchObject({ row: 3, col: 1, isNew: false, isConsumed: false });
+    // the spawned tile is new and goes into the first empty cell
+    expect(tiles.filter((t) => t.isNew)).toMatchObject([{ row: 0, col: 0, value: 2 }]);
+  });
+
+  it('slides merging tiles into one cell, adds the merged tile, and drops the halves next turn', () => {
+    const store = setup();
+    // start: 2s at (0,0) and (0,1)
+    const [a, b] = store.tiles();
+
+    store.move('left');
+    let tiles = store.tiles();
+    const consumed = tiles.filter((t) => t.isConsumed);
+    expect(consumed.map((t) => t.id).sort()).toEqual([a.id, b.id].sort());
+    expect(consumed.every((t) => t.row === 0 && t.col === 0)).toBe(true);
+    const merged = tiles.find((t) => t.isMerged)!;
+    expect(merged).toMatchObject({ row: 0, col: 0, value: 4 });
+    expect(merged.id).not.toBe(a.id);
+    expect(merged.id).not.toBe(b.id);
+
+    store.move('down');
+    tiles = store.tiles();
+    expect(tiles.some((t) => t.id === a.id || t.id === b.id)).toBe(false);
+    expect(tiles.find((t) => t.id === merged.id)).toMatchObject({ row: 3, col: 0, value: 4, isMerged: false });
+  });
+
+  it('keeps the tiles in step with the grid', () => {
+    const store = setup();
+    const dirs = ['left', 'down', 'right', 'up'] as const;
+    for (let i = 0; i < 40; i++) {
+      store.move(dirs[i % 4]);
+      const fromTiles = Array.from({ length: 4 }, () => Array<number>(4).fill(0));
+      for (const t of store.tiles().filter((t) => !t.isConsumed)) {
+        expect(fromTiles[t.row][t.col]).toBe(0); // one live tile per cell
+        fromTiles[t.row][t.col] = t.value;
+      }
+      expect(fromTiles).toEqual(store.grid());
+    }
+  });
+
   it('loads the saved best score', () => {
     localStorage.setItem('ng2048.best', '512');
     TestBed.configureTestingModule({ providers: [{ provide: RANDOM, useValue: firstCellTwo }] });

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Direction } from './game/board';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Direction, SIZE } from './game/board';
 import { GameStore } from './game/game-store';
 
 const KEY_DIRECTIONS: Record<string, Direction> = {
@@ -16,14 +16,6 @@ const KEY_DIRECTIONS: Record<string, Direction> = {
 /** Minimum swipe distance in CSS pixels. */
 const SWIPE_THRESHOLD = 24;
 
-interface TileView {
-  /** Changes when a tile should replay its appear/merge animation, so @for recreates the element. */
-  key: string;
-  value: number;
-  isNew: boolean;
-  isMerged: boolean;
-}
-
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
@@ -36,25 +28,8 @@ interface TileView {
 export class App {
   protected readonly game = inject(GameStore);
 
-  protected readonly tiles = computed<TileView[]>(() => {
-    const grid = this.game.grid();
-    const turn = this.game.turn();
-    const spawned = this.game.spawned();
-    const merged = this.game.merged();
-
-    return grid.flatMap((row, r) =>
-      row.map((value, c) => {
-        const isNew = spawned?.row === r && spawned?.col === c;
-        const isMerged = merged.some((m) => m.row === r && m.col === c);
-        return {
-          key: isNew || isMerged ? `${r}-${c}-${turn}` : `${r}-${c}`,
-          value,
-          isNew,
-          isMerged,
-        };
-      }),
-    );
-  });
+  /** The 16 empty background cells; tiles are drawn in a layer above them. */
+  protected readonly cells = Array.from({ length: SIZE * SIZE }, (_, i) => i);
 
   private swipeStart: { x: number; y: number } | null = null;
 
