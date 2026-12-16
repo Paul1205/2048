@@ -1,0 +1,63 @@
+<main class="game">
+  <header class="header">
+    <h1 class="title">2048</h1>
+    <div class="scores">
+      <div class="score" aria-live="polite">
+        <span class="score-label">Score</span>
+        <span class="score-value" data-testid="score">{{ game.score() }}</span>
+      </div>
+      <div class="score">
+        <span class="score-label">Best</span>
+        <span class="score-value" data-testid="best">{{ game.best() }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <p class="hint">Join the tiles to reach <strong>2048</strong>. Use the arrow keys, WASD, or swipe.</p>
+    <button type="button" class="button" (click)="game.newGame()">New game</button>
+  </div>
+
+  <div
+    class="board"
+    role="grid"
+    aria-label="2048 board"
+    (pointerdown)="onPointerDown($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel()"
+  >
+    @for (tile of tiles(); track tile.key) {
+      <div class="cell" role="gridcell">
+        @if (tile.value) {
+          <div
+            class="tile"
+            [class]="tileClass(tile.value)"
+            [class.tile-new]="tile.isNew"
+            [class.tile-merged]="tile.isMerged"
+            [class.tile-small-text]="tile.value >= 1024"
+          >
+            {{ tile.value }}
+          </div>
+        }
+      </div>
+    }
+
+    @switch (game.status()) {
+      @case ('won') {
+        <div class="overlay overlay-won" role="alert">
+          <p class="overlay-text">You win!</p>
+          <div class="overlay-actions">
+            <button type="button" class="button" (click)="game.continue()">Keep going</button>
+            <button type="button" class="button" (click)="game.newGame()">New game</button>
+          </div>
+        </div>
+      }
+      @case ('over') {
+        <div class="overlay" role="alert">
+          <p class="overlay-text">Game over</p>
+          <button type="button" class="button" (click)="game.newGame()">Try again</button>
+        </div>
+      }
+    }
+  </div>
+</main>
