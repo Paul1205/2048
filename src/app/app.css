@@ -34,14 +34,13 @@
   min-width: 64px;
   padding: 6px 14px;
   border-radius: 6px;
-  background: #bbada0;
+  background: #776e65;
   color: #fff;
 }
 
 .score-label {
   font-size: 12px;
   text-transform: uppercase;
-  color: #eee4da;
 }
 
 .score-value {
@@ -67,20 +66,30 @@
   padding: 10px 18px;
   border: 0;
   border-radius: 6px;
-  background: #8f7a66;
-  color: #f9f6f2;
+  background: #776e65;
+  color: #fff;
   font: inherit;
   font-weight: bold;
   cursor: pointer;
 }
 
 .button:hover:not(:disabled) {
-  background: #9f8b77;
+  background: #5f574f;
 }
 
 .button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .toolbar-actions {
@@ -109,6 +118,15 @@
   background: #bbada0;
   touch-action: none; /* swipes move tiles instead of scrolling */
   user-select: none;
+}
+
+.row {
+  display: contents; /* rows exist for screen readers; the cells stay in the board's CSS grid */
+}
+
+.board:focus-visible {
+  outline: 3px solid #f65e3b;
+  outline-offset: 3px;
 }
 
 .cell {
@@ -195,15 +213,15 @@
 
 .tile-2 { background: #eee4da; }
 .tile-4 { background: #ede0c8; }
-.tile-8 { background: #f2b179; color: #f9f6f2; }
-.tile-16 { background: #f59563; color: #f9f6f2; }
-.tile-32 { background: #f67c5f; color: #f9f6f2; }
-.tile-64 { background: #f65e3b; color: #f9f6f2; }
-.tile-128 { background: #edcf72; color: #f9f6f2; }
-.tile-256 { background: #edcc61; color: #f9f6f2; }
-.tile-512 { background: #edc850; color: #f9f6f2; }
-.tile-1024 { background: #edc53f; color: #f9f6f2; }
-.tile-2048 { background: #edc22e; color: #f9f6f2; }
+.tile-8 { background: #f2b179; color: #4a4139; }
+.tile-16 { background: #f59563; color: #4a4139; }
+.tile-32 { background: #f67c5f; color: #4a4139; }
+.tile-64 { background: #f65e3b; color: #4a4139; }
+.tile-128 { background: #edcf72; color: #4a4139; }
+.tile-256 { background: #edcc61; color: #4a4139; }
+.tile-512 { background: #edc850; color: #4a4139; }
+.tile-1024 { background: #edc53f; color: #4a4139; }
+.tile-2048 { background: #edc22e; color: #4a4139; }
 .tile-super { background: #3c3a32; color: #f9f6f2; }
 
 .overlay {
@@ -217,17 +235,23 @@
   gap: 20px;
   border-radius: 8px;
   background: rgba(238, 228, 218, 0.73);
+  color: #4a4139;
   animation: fade-in 400ms ease;
 }
 
 .overlay-won {
   background: rgba(237, 194, 46, 0.5);
-  color: #f9f6f2;
 }
 
 .overlay-text {
   margin: 0;
   font-size: 12cqi;
+  font-weight: bold;
+}
+
+.overlay-detail {
+  margin: -12px 0 0;
+  font-size: 16px;
   font-weight: bold;
 }
 

@@ -1,8 +1,10 @@
 <main class="game">
+  <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="announcer">{{ announcement() }}</p>
+
   <header class="header">
     <h1 class="title">2048</h1>
     <div class="scores">
-      <div class="score" aria-live="polite">
+      <div class="score">
         <span class="score-label">Score</span>
         <span class="score-value" data-testid="score">{{ game.score() }}</span>
       </div>
@@ -14,42 +16,51 @@
   </header>
 
   <div class="toolbar">
-    <p class="hint">Join the tiles to reach <strong>2048</strong>. Use the arrow keys, WASD, or swipe.</p>
+    <p class="hint" id="board-help">
+      Join the tiles to reach <strong>2048</strong>. Use the arrow keys, WASD, or swipe. Undo with U.
+    </p>
     <div class="toolbar-actions">
       <button
         type="button"
         class="button"
         data-testid="undo"
         [disabled]="!game.canUndo()"
-        (click)="game.undo()"
+        (click)="undo()"
         aria-keyshortcuts="Control+Z Meta+Z U"
         title="Undo the last move (Ctrl+Z or U)"
       >
         Undo
       </button>
-      <button type="button" class="button" data-testid="new-game" (click)="game.newGame()">New game</button>
+      <button type="button" class="button" data-testid="new-game" (click)="newGame()">New game</button>
     </div>
   </div>
 
   <div
     class="board"
+    role="grid"
     aria-label="2048 board"
+    aria-describedby="board-help"
+    aria-readonly="true"
+    tabindex="0"
     (pointerdown)="onPointerDown($event)"
     (pointerup)="onPointerUp($event)"
     (pointercancel)="onPointerCancel()"
   >
-    @for (cell of cells; track cell) {
-      <div class="cell"></div>
+    @for (row of rows(); track $index) {
+      <div class="row" role="row">
+        @for (label of row; track $index) {
+          <div class="cell" role="gridcell" [attr.aria-label]="label"></div>
+        }
+      </div>
     }
 
-    <div class="tiles">
+    <div class="tiles" aria-hidden="true">
       @for (tile of game.tiles(); track tile.id) {
         <div
           class="tile-position"
           [class.tile-consumed]="tile.isConsumed"
           [style.--row]="tile.row"
           [style.--col]="tile.col"
-          [attr.aria-hidden]="tile.isConsumed || null"
         >
           <div
             class="tile"
@@ -68,20 +79,22 @@
       @case ('won') {
         <div class="overlay overlay-won" role="alert">
           <p class="overlay-text">You win!</p>
+          <p class="overlay-detail">You made 2048 with a score of {{ game.score() }}.</p>
           <div class="overlay-actions">
-            <button type="button" class="button" (click)="game.continue()">Keep going</button>
-            <button type="button" class="button" (click)="game.newGame()">New game</button>
+            <button type="button" class="button" (click)="continueGame()">Keep going</button>
+            <button type="button" class="button" (click)="newGame()">New game</button>
           </div>
         </div>
       }
       @case ('over') {
         <div class="overlay" role="alert">
           <p class="overlay-text">Game over</p>
+          <p class="overlay-detail">No moves left. Final score: {{ game.score() }}.</p>
           <div class="overlay-actions">
             @if (game.canUndo()) {
-              <button type="button" class="button" (click)="game.undo()">Undo</button>
+              <button type="button" class="button" (click)="undo()">Undo</button>
             }
-            <button type="button" class="button" (click)="game.newGame()">Try again</button>
+            <button type="button" class="button" (click)="newGame()">Try again</button>
           </div>
         </div>
       }
