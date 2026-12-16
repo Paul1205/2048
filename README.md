@@ -2,7 +2,7 @@
 
 The 2048 sliding-tile puzzle, built with [Angular](https://angular.dev) 22 (standalone components, signals, zoneless change detection).
 
-Slide the tiles with the arrow keys, WASD, or by swiping. Equal tiles merge; reach 2048 to win, then keep going if you like. Your best score is saved in the browser.
+Slide the tiles with the arrow keys, WASD, or by swiping. Equal tiles merge; reach 2048 to win, then keep going if you like. Your game in progress and your best score are saved in the browser, so a reload or a closed tab picks up where you left off.
 
 ## Requirements
 

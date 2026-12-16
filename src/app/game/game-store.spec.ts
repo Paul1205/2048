@@ -158,6 +158,125 @@ describe('GameStore', () => {
     }
   });
 
+  describe('saving the game between visits', () => {
+    const saved = (overrides: object = {}) =>
+      JSON.stringify({
+        version: 1,
+        grid: [
+          [2, 4, 8, 16],
+          [0, 0, 0, 0],
+          [0, 0, 32, 0],
+          [0, 0, 0, 2],
+        ],
+        score: 120,
+        keepPlaying: false,
+        ...overrides,
+      });
+
+    function restoreFrom(json: string): GameStore {
+      localStorage.clear();
+      localStorage.setItem('ng2048.game', json);
+      TestBed.configureTestingModule({ providers: [{ provide: RANDOM, useValue: firstCellTwo }] });
+      return TestBed.inject(GameStore);
+    }
+
+    it('saves after every move', () => {
+      const store = setup();
+      load(store, [
+        [2, 2, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ]);
+      store.move('left');
+      expect(JSON.parse(localStorage.getItem('ng2048.game')!)).toEqual({
+        version: 1,
+        grid: store.grid(),
+        score: 4,
+        keepPlaying: false,
+      });
+    });
+
+    it('saves a new game straight away', () => {
+      const store = setup();
+      store.newGame();
+      expect(JSON.parse(localStorage.getItem('ng2048.game')!)).toMatchObject({ grid: store.grid(), score: 0 });
+    });
+
+    it('restores the board, score and tiles', () => {
+      const store = restoreFrom(saved());
+      expect(store.grid()).toEqual(JSON.parse(saved()).grid);
+      expect(store.score()).toBe(120);
+      expect(store.status()).toBe('playing');
+      expect(store.tiles().map((t) => [t.row, t.col, t.value])).toEqual([
+        [0, 0, 2],
+        [0, 1, 4],
+        [0, 2, 8],
+        [0, 3, 16],
+        [2, 2, 32],
+        [3, 3, 2],
+      ]);
+      expect(store.tiles().some((t) => t.isNew || t.isMerged || t.isConsumed)).toBe(false);
+    });
+
+    it('carries on from the restored game', () => {
+      const store = restoreFrom(saved());
+      expect(store.move('down')).toBe(true);
+      expect(store.grid()[2]).toEqual([0, 0, 8, 16]);
+      expect(store.grid()[3]).toEqual([2, 4, 32, 2]);
+    });
+
+    const wonGrid = [
+      [2048, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ];
+
+    it('restores a won game as won', () => {
+      expect(restoreFrom(saved({ grid: wonGrid })).status()).toBe('won');
+    });
+
+    it('remembers "keep going" after a win', () => {
+      expect(restoreFrom(saved({ grid: wonGrid, keepPlaying: true })).status()).toBe('playing');
+    });
+
+    it('restores a finished game as game over', () => {
+      const store = restoreFrom(
+        saved({
+          grid: [
+            [2, 4, 2, 4],
+            [4, 2, 4, 2],
+            [2, 4, 2, 4],
+            [4, 2, 4, 2],
+          ],
+        }),
+      );
+      expect(store.status()).toBe('over');
+    });
+
+    it('raises the best score to the restored score', () => {
+      const store = restoreFrom(saved());
+      expect(store.best()).toBe(120);
+    });
+
+    it.each([
+      ['corrupt JSON', '{not json'],
+      ['a different version', saved({ version: 2 })],
+      ['a wrong-sized board', saved({ grid: [[2, 0], [0, 0]] })],
+      ['a value that is not a tile', saved({ grid: [[3, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]] })],
+      ['a value that is not a number', saved({ grid: [['2', 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]] })],
+      ['an empty board', saved({ grid: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]] })],
+      ['a negative score', saved({ score: -5 })],
+      ['a missing field', saved({ keepPlaying: undefined })],
+      ['null', 'null'],
+    ])('starts a new game when the save has %s', (_, json) => {
+      const store = restoreFrom(json);
+      expect(store.score()).toBe(0);
+      expect(store.grid().flat().filter((v) => v !== 0)).toEqual([2, 2]);
+    });
+  });
+
   it('loads the saved best score', () => {
     localStorage.setItem('ng2048.best', '512');
     TestBed.configureTestingModule({ providers: [{ provide: RANDOM, useValue: firstCellTwo }] });
