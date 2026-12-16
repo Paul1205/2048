@@ -1,0 +1,41 @@
+# 2048
+
+The 2048 sliding-tile puzzle, built with [Angular](https://angular.dev) 22 (standalone components, signals, zoneless change detection).
+
+Slide the tiles with the arrow keys, WASD, or by swiping. Equal tiles merge; reach 2048 to win, then keep going if you like. Your best score is saved in the browser.
+
+## Requirements
+
+Node.js `^22.22.3`, `^24.15.0` or `>=26`, and npm.
+
+## Commands
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+Starts a dev server at http://localhost:4200/.
+
+```bash
+npm test -- --watch=false
+```
+
+Runs the unit tests with Vitest.
+
+```bash
+npm run build
+```
+
+Writes a production build to `dist/game-2048/browser/`. It is a static site: serve that folder from any web server.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `src/app/game/board.ts` | Pure game rules: sliding, merging, spawning, win and game-over checks |
+| `src/app/game/game-store.ts` | Game state as Angular signals: grid, score, best score, status |
+| `src/app/app.ts`, `app.html`, `app.css` | The board UI, keyboard and swipe input |
